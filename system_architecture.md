@@ -1,40 +1,68 @@
-# SEN 322 — High-Performance Single-Node Architecture
+# SEN 322 — School MVP Architecture
 
-Designed for a single 4-core/16 GB laptop to sustain peak university traffic (timetable reads, dynamic QR attendance bursts, and timetable generation) while letting teammates swap in different backend frameworks against the exact same contract and data stores for benchmarking.
+Single-node C++ (Drogon) architecture built to sustain 50,000 concurrent users during course registration bursts, while also handling timetable generation, dynamic QR attendance, grades, and direct-to-S3 file uploads. Includes a `REG_MODE` flag (`write-behind` vs `direct`) for side-by-side benchmarking.
 
 ## Architecture Diagram
 
 ```mermaid
 flowchart TD
-    Client["Clients & Load Generator (k6 / wrk / Web / Mobile)"]
-    Server["Swappable Backend API (C++ / Go / Rust / Node / Python)"]
+    Clients["Clients & Load Generator (k6)"]
+    Nginx["Nginx (Keep-Alive & Future Scale Boundary)"]
 
-    subgraph BackendInternals["Backend Process"]
-        Router["Async HTTP Router & Auth Middleware"]
-        L1["L1 In-Process Cache (Published Timetables & Active QR Secrets)"]
-        Solver["Timetable Solver (Greedy + Conflict Check / Backtracking)"]
+    subgraph CppServer["C++ Server (Drogon, Single Instance, Threads = CPU Cores)"]
+        API["API Layer (JWT, Rate Limit, Routes)"]
+        Worker["Write-Behind Worker (Redis Stream -> PG Batch 200)"]
+        Timetable["Timetable Job (Background CPU Thread)"]
     end
 
-    Redis["Redis (L2 Cache, Dynamic QR Nonces, Dedup Bitmaps, Write Queue)"]
-    Worker["Async Batch Flusher (Batched COPY / Multi-Row INSERT)"]
-    PG["PostgreSQL (Source of Truth + Connection Pool)"]
+    Redis["Redis (AOF everysec: seats:{course}, enrolled:{course}, reg:stream, qr:{session})"]
+    PG["PostgreSQL (Source of Truth, Pool 20-50)"]
+    S3["S3 / MinIO Local (Pre-Signed Direct Uploads)"]
 
-    Client -->|"HTTP Keep-Alive / JSON"| Server
-    Server --> Router
-    Router -->|"Hot Timetable Reads (Zero Network Hop)"| L1
-    Router -->|"QR Check-in & Nonce Validation"| Redis
-    Router -->|"Admin Trigger"| Solver
-    L1 -.->|"Cache Miss / Invalidation"| Redis
-    Redis -->|"Buffered Attendance Events"| Worker
-    Worker -->|"Batch Flush (Every 500ms-1s)"| PG
-    Router -->|"Pooled Reads/Writes (Non-Hot Paths)"| PG
-    Solver -->|"Read Constraints / Persist Schedule"| PG
+    Clients -->|"HTTP Keep-Alive"| Nginx
+    Nginx --> API
+    Clients -->|"Pre-Signed URLs (No Server Bytes)"| S3
+    API -->|"REG_MODE=write-behind (Lua Atomic) / QR Token"| Redis
+    API -->|"REG_MODE=direct / Grades / Auth"| PG
+    Worker -->|"XREADGROUP / XACK"| Redis
+    Worker -->|"Batch INSERT + seats_taken Bump"| PG
+    Timetable -->|"Read Courses / Persist Slots"| PG
 ```
 
-## Key Performance Rules for Every Framework Prototype
+## Registration Modes (Benchmark Comparison)
 
-1. **Zero-DB Hot Reads (L1 + Redis):** Timetable lookups (`GET /timetable/...`) must hit L1 in-process memory first (TTL or pub/sub invalidated on publish), falling back to Redis, never hitting Postgres on every student request.
-2. **Write-Behind QR Attendance:** A peak class check-in storm (`POST /attendance/scan`) validates the rotating HMAC/TOTP QR token in memory/Redis, deduplicates `(session_id, student_id)` in a Redis Set/Bitmap, and pushes the event to a Redis Stream/List (`RPUSH` / `XADD`) returning `202 Accepted` / `200 OK` immediately.
-3. **Async Batch Flush to Postgres:** A background worker drains the Redis queue in batches (e.g., 500–1,000 rows per transaction) into PostgreSQL. This keeps Postgres connection pools small (e.g., 10–20 connections) and prevents disk `fsync` from stalling HTTP worker threads.
-4. **CPU-Bound Solver Isolation:** Timetable generation runs off the main event-loop/I/O threads (dedicated worker thread or job) so a heavy scheduling run never drops incoming HTTP requests.
-5. **Single-Node OS & Benchmark Parity:** Pin every framework prototype to the same Postgres and Redis instances, keep HTTP keep-alive on, and isolate core counts or run one prototype at a time during benchmarks.
+### 1. Write-Behind Mode (`REG_MODE=write-behind`, default)
+- **Redis Keys:**
+  - `seats:{course}` — remaining seat counter
+  - `enrolled:{course}` — set of enrolled student IDs
+  - `reg:stream` — Redis Stream queue of pending enrollments
+  - `qr:{session}` — active QR token with `20s` TTL
+- **Atomic Lua Script:** Checks if the student is already in `enrolled:{course}` or `seats:{course} <= 0`. If neither, decrements `seats:{course}`, adds student to `enrolled:{course}`, and `XADD`s to `reg:stream`, returning `"pending"` in microseconds.
+- **Batch Worker:** Reads `reg:stream` in batches (e.g. `200`), executes a multi-row `INSERT INTO enrollments ... ON CONFLICT DO NOTHING`, updates `courses.seats_taken`, then calls `XACK`.
+- **Startup & Durability:** Rebuilds `seats:{course}` and `enrolled:{course}` from Postgres on startup and enables Redis AOF with `everysec`.
+
+### 2. Direct Mode (`REG_MODE=direct`, baseline)
+- Skips Redis for registration and runs inside a single Postgres transaction:
+  ```sql
+  UPDATE courses
+  SET seats_taken = seats_taken + 1
+  WHERE id = $1 AND seats_taken < capacity;
+  ```
+  followed by `INSERT INTO enrollments ...` in the same transaction.
+- Uses the exact same endpoint and `k6` script so both modes compare cleanly.
+
+## Other Modules
+
+- **Grades:** Direct Postgres reads and writes, backed by a cached course list.
+- **QR Attendance:** Token validation hits `qr:{session}` (`20s` TTL) in Redis. Double scans are blocked at the DB layer by the `attendance` composite primary key `(session_id, student_id)`.
+- **Files:** Server issues pre-signed S3 (MinIO local) URLs; file bytes never pass through Drogon.
+- **Timetable Generation:** Runs on a dedicated background thread so CPU-heavy scheduling never blocks API threads.
+
+## 50k Concurrency Tuning & Benchmark Plan
+
+- **Host & Server Tuning:** Raise `ulimit -n`, set Drogon worker threads to CPU core count, keep Postgres pool small (`20`–`50` connections), put Nginx in front for keep-alive management, and scale load generation (multi-machine / ramped `k6`) so the load generator isn't the first bottleneck.
+- **Metrics to Capture (Both Modes):**
+  1. Throughput (req/s), `p95` and `p99` latency, and error rate.
+  2. Write-behind stream lag (time for Postgres to catch up after burst).
+  3. Final `seats_taken` vs `capacity` (must prove **zero oversells** in both modes).
+  4. Fault test: kill Redis mid-burst and count lost registrations (the honest durability cost of write-behind).
