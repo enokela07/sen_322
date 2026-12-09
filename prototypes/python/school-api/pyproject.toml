@@ -1,0 +1,22 @@
+[project]
+name = "school-api"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Lesley10", email = "lesodaeja10@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi[standard]>=0.166.0",
+    "psycopg2-binary>=2.9.13",
+    "sqlalchemy>=2.1.10",
+]
+
+[project.scripts]
+school-api = "school_api:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
