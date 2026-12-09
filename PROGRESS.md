@@ -12,7 +12,7 @@
 
 ### Phase 2 — Local Infrastructure & Tuning
 
-- [ ] Postgres + Redis (`appendonly yes`, `appendfsync everysec`) + MinIO + Nginx config
+- [x] Postgres + Redis (`appendonly yes`, `appendfsync everysec`) + Nginx config (`docker-compose.yml`, `nginx/nginx.conf`)
 - [ ] Seed script (50k student users, courses, lecturers, rooms)
 - [ ] Host tuning (`ulimit -n`, PG pool 20–50, Drogon threads = CPU cores)
 
