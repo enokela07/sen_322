@@ -18,7 +18,7 @@ Every backend implementation (C++ Drogon core and teammate prototypes) must impl
 ## 2. Courses & Registration (Primary Benchmark Path)
 | Method | Path | Auth | Request Body | Response |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/courses` | Any | — | `200` `[{"id", "code", "title", "capacity", "seats_taken"}]` (cached) |
+| `GET` | `/api/v1/courses` | Any | — | `200` `[{"id", "code", "title", "units", "capacity", "seats_taken"}]` (cached) |
 | `POST` | `/api/v1/courses/{course_id}/register` | Student | `{"request_id": "<uuid>"}` | **Write-behind:** `202` `{"status": "pending", "request_id", "course_id"}`<br>**Direct:** `201` `{"status": "enrolled", "enrollment_id", "course_id"}`<br>**Already enrolled:** `409` `{"error": "already_enrolled"}`<br>**Full:** `409` `{"error": "course_full"}` |
 | `GET` | `/api/v1/enrollments/me` | Student | — | `200` `[{"enrollment_id", "course_id", "code", "title", "created_at"}]` |
 

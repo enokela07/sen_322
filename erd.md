@@ -28,6 +28,7 @@ erDiagram
         uuid id PK
         string code UK
         string title
+        smallint units
         int capacity
         int seats_taken
     }
