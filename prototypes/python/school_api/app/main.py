@@ -8,7 +8,7 @@ from redis import Redis
 
 import app.db.models  # noqa: F401  # Register all ORM models.
 from app.config.settings import settings
-from app.features.attendance.router import router as attendance_router
+from app.core.write_behind import init_write_behind, stop_write_behind, wb_state
 from app.features.courses.router import router as courses_router
 from app.features.enrollments.router import router as enrollments_router
 from app.features.grades.router import router as grades_router
@@ -19,41 +19,39 @@ API_PREFIX = "/api/v1"
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    app.state.redis = Redis.from_url(settings.REDIS_URL, decode_responses=True)
-    try:
-        yield
-    finally:
-        app.state.redis.close()
+async def lifespan(_app: FastAPI):
+    if settings.REG_MODE == "write-behind":
+        await init_write_behind()
+    yield
+    if settings.REG_MODE == "write-behind":
+        await stop_write_behind()
 
 
-app = FastAPI(title="School API", version="0.1.0", lifespan=lifespan)
-
-
-@app.exception_handler(HTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException):
-    if isinstance(exc.detail, dict):
-        content = exc.detail
-    else:
-        content = {"error": "http_error", "message": str(exc.detail)}
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=content,
-        headers=exc.headers,
-    )
-
+app = FastAPI(title="School API (FastAPI Prototype)", version="0.1.0", lifespan=lifespan)
 
 for feature_router in (
     users_router,
     courses_router,
     enrollments_router,
     grades_router,
-    attendance_router,
     timetable_router,
 ):
     app.include_router(feature_router, prefix=API_PREFIX)
 
 
-@app.get("/")
-def root():
-    return "Hello World"
+@app.get("/health")
+def health():
+    return {"status": "ok", "reg_mode": settings.REG_MODE, "framework": "fastapi"}
+
+
+@app.get("/metrics/stream-lag")
+async def stream_lag():
+    stream_len = 0
+    if wb_state.redis is not None:
+        stream_len = await wb_state.redis.xlen(settings.STREAM_KEY)
+    return {
+        "stream_len": stream_len,
+        "batches_flushed": wb_state.batches_flushed,
+        "events_acked": wb_state.events_acked,
+        "worker_errors": wb_state.worker_errors,
+    }

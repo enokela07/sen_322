@@ -1,0 +1,43 @@
+{
+  "listeners": [
+    {
+      "address": "0.0.0.0",
+      "port": 8081,
+      "https": false
+    }
+  ],
+  "db_clients": [
+    {
+      "name": "default",
+      "rdbms": "postgresql",
+      "host": "postgres",
+      "port": 5432,
+      "dbname": "sen322",
+      "user": "sen322",
+      "passwd": "sen322pass",
+      "is_fast": true,
+      "connection_number": 6,
+      "timeout": 5.0
+    }
+  ],
+  "redis_clients": [
+    {
+      "name": "default",
+      "host": "redis",
+      "port": 6379,
+      "is_fast": true,
+      "connection_number": 4,
+      "timeout": 5.0
+    }
+  ],
+  "app": {
+    "threads_num": 4,
+    "enable_session": false,
+    "log": {
+      "log_level": "WARN"
+    },
+    "idle_connection_timeout": 60,
+    "keepalive_requests": 100000,
+    "pipelining_requests": 0
+  }
+}

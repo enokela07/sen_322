@@ -34,6 +34,7 @@ Student and staff accounts must be provisioned from a trusted source. Student ID
 ## 4. Dynamic QR Attendance
 | Method | Path | Auth | Request Body | Response |
 | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/attendance/courses` | Lecturer | — | `200` `[{"id", "code", "title"}]` (courses assigned to lecturer) |
 | `POST` | `/api/v1/attendance/sessions` | Lecturer assigned to course | `{"course_id"}` | `201` `{"session_id", "course_id", "opened_at"}` |
 | `GET` | `/api/v1/attendance/sessions/{session_id}/qr` | Lecturer assigned to course | — | `200` `{"token", "expires_in": 20}` (random QR token stored in Redis for 20s) |
 | `POST` | `/api/v1/attendance/challenges` | Public with current QR | `{"session_id", "qr_token"}` | `201` `{"challenge_token", "expires_in": 300}` (one-time form challenge) |

@@ -1,47 +1,46 @@
 """Authentication routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
-from sqlalchemy import select
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import create_access_token, verify_password
+from app.core.jwt_auth import sign_jwt, verify_password
 from app.db.session import get_db
-from app.features.users.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
+class LoginBody(BaseModel):
+    email: str
     password: str
 
 
 @router.post("/register")
 def register():
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail={
+    return JSONResponse(
+        status_code=403,
+        content={
             "error": "account_provisioning_required",
-            "message": "Student IDs and staff roles must be provisioned from a trusted source.",
+            "message": "Accounts must be provisioned by an administrator",
         },
     )
 
 
 @router.post("/login")
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == str(payload.email).lower()))
-    if user is None or not verify_password(payload.password, user.password_hash):
+def login(body: LoginBody, db: Session = Depends(get_db)):
+    row = db.execute(
+        text("SELECT id::text, name, role, password_hash FROM users WHERE email = :email"),
+        {"email": body.email},
+    ).mappings().first()
+    if not row or not verify_password(body.password, row["password_hash"]):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "error": "invalid_credentials",
-                "message": "Email or password is incorrect.",
-            },
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=401,
+            detail={"error": "invalid_credentials", "message": "Invalid email or password"},
         )
-
+    token = sign_jwt(row["id"], row["role"])
     return {
-        "token": create_access_token(user),
-        "user": {"id": str(user.id), "name": user.name, "role": user.role},
+        "token": token,
+        "user": {"id": row["id"], "name": row["name"], "role": row["role"]},
     }

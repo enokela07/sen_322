@@ -36,7 +36,8 @@ flowchart TD
   - `seats:{course}` — remaining seat counter
   - `enrolled:{course}` — set of enrolled student IDs
   - `reg:stream` — Redis Stream queue of pending enrollments
-  - `qr:{session}` — active QR token with `20s` TTL
+  - `attendance:qr:{session}` — current QR token with `20s` TTL
+  - `attendance:challenge:{token}` — single-use check-in challenge with `300s` TTL
 - **Atomic Lua Script:** Checks if the student is already in `enrolled:{course}` or `seats:{course} <= 0`. If neither, decrements `seats:{course}`, adds student to `enrolled:{course}`, and `XADD`s to `reg:stream`, returning `"pending"` in microseconds.
 - **Batch Worker:** Reads `reg:stream` in batches (e.g. `200`), executes a multi-row `INSERT INTO enrollments ... ON CONFLICT DO NOTHING`, updates `courses.seats_taken`, then calls `XACK`.
 - **Startup & Durability:** Rebuilds `seats:{course}` and `enrolled:{course}` from Postgres on startup and enables Redis AOF with `everysec`.
@@ -54,7 +55,7 @@ flowchart TD
 ## Other Modules
 
 - **Grades:** Direct Postgres reads and writes, backed by a cached course list.
-- **QR Attendance:** A cryptographically random QR token is stored in Redis for 20 seconds. On page load, a valid QR exchanges for a one-time check-in challenge with a default 5-minute TTL, giving students time to enter their details. The submitted student ID and full name are checked against a trusted, pre-provisioned student user record, and attendance is stored in the existing `attendance` table. Double scans are blocked by its composite primary key `(session_id, student_id)`. Lecturer session management is restricted to lecturers assigned to the course. Redis 6.2 or newer is required for atomic one-time challenge consumption.
+- **QR Attendance (Drogon C++ + React):** A cryptographically random QR token is stored in Redis for 20 seconds. The lecturer UI refreshes the QR every 15 seconds. On page load, a valid QR exchanges for a one-time check-in challenge with a 5-minute TTL, giving students time to enter their details. The submitted student ID and full name are checked against a trusted, pre-provisioned student user record, and attendance is stored in the existing PostgreSQL `attendance` table. Double scans are blocked by its composite primary key `(session_id, student_id)`. Lecturer session management and course selection are restricted to courses assigned to the lecturer. Redis 6.2 or newer is required for atomic `GETDEL` challenge consumption. Existing databases must first apply `sql/migrations/001_add_student_id_number.sql`; new installs get the column from `sql/schema.sql`. Set `JWT_SECRET` to at least 32 characters before starting the C++ server, generating k6 tokens, or running the benchmark scripts. See `ATTENDANCE_DEMO.md` for the local Compose setup and demo accounts.
 - **Files:** Server issues pre-signed S3 (MinIO local) URLs; file bytes never pass through Drogon.
 - **Timetable Generation:** Runs on a dedicated background thread so CPU-heavy scheduling never blocks API threads.
 

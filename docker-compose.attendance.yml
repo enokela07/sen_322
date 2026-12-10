@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: sen322-attendance-postgres
+    environment:
+      POSTGRES_USER: sen322
+      POSTGRES_PASSWORD: sen322pass
+      POSTGRES_DB: sen322
+    command:
+      - postgres
+      - -c
+      - max_connections=50
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=8MB
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - attendance_pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/migrations/001_add_student_id_number.sql:/docker-entrypoint-initdb.d/02_student_id.sql:ro
+      - ./sql/attendance_demo_seed.sql:/docker-entrypoint-initdb.d/03_attendance_demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sen322 -d sen322"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: sen322-attendance-redis
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --save
+      - ""
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - attendance_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: core-cpp/Dockerfile
+    container_name: sen322-attendance-api
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in the root .env file}"
+      REG_MODE: direct
+      REG_PG_CONNINFO: "host=postgres port=5432 dbname=sen322 user=sen322 password=sen322pass"
+      REG_REDIS_URI: "tcp://redis:6379"
+      REG_LUA_PATH: "/app/redis/register.lua"
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27
+    container_name: sen322-attendance-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/attendance-demo.conf:/etc/nginx/nginx.conf:ro
+      - ./web/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+
+volumes:
+  attendance_pgdata:
+    name: sen322-attendance-pgdata
+  attendance_redisdata:
+    name: sen322-attendance-redisdata

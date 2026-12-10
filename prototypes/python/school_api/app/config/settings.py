@@ -1,23 +1,17 @@
-from pydantic import Field, SecretStr, field_validator
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str
-    JWT_SECRET_KEY: SecretStr
-    REDIS_URL: str = "redis://localhost:6379/0"
-    QR_TOKEN_TTL_SECONDS: int = Field(default=20, ge=15, le=20)
-    CHECK_IN_CHALLENGE_TTL_SECONDS: int = Field(default=300, ge=60, le=300)
-    ACCESS_TOKEN_TTL_MINUTES: int = Field(default=30, ge=1, le=1440)
+    DATABASE_URL: str = "postgresql+psycopg://sen322:sen322pass@127.0.0.1:5432/sen322"
+    REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    REG_MODE: str = os.environ.get("REG_MODE", "write-behind")
+    JWT_SECRET: str = "sen322-dev-secret-change-me"
+    LUA_SCRIPT_PATH: str = "/home/isaac/sen_322_project/redis/register.lua"
+    STREAM_KEY: str = "reg:stream"
+    GROUP_NAME: str = "reg_workers"
 
-    model_config = SettingsConfigDict(env_file=".env")
-
-    @field_validator("JWT_SECRET_KEY")
-    @classmethod
-    def require_strong_jwt_secret(cls, value: SecretStr) -> SecretStr:
-        if len(value.get_secret_value()) < 32:
-            raise ValueError("JWT_SECRET_KEY must contain at least 32 characters.")
-        return value
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()
