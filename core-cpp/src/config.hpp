@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+#include <cstddef>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -12,6 +14,7 @@ struct RuntimeState {
     std::string lua_sha;
     std::string stream_key = "reg:stream";
     std::string group_name = "reg_workers";
+    std::atomic<std::size_t> reg_requests{0};
 
     static RuntimeState& instance() {
         static RuntimeState s;

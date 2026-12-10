@@ -7,8 +7,10 @@
 
 #include <drogon/drogon.h>
 
+#include <chrono>
 #include <iostream>
 #include <memory>
+#include <thread>
 
 int main(int argc, char** argv) {
     auto& state = sen322::RuntimeState::instance();
@@ -95,10 +97,30 @@ int main(int argc, char** argv) {
     sen322::register_course_routes(drogon::app());
     sen322::register_attendance_routes(drogon::app());
 
-    std::cout << "[server] Loading Drogon config: " << config_path << "\n";
+    std::jthread live_stats([&flush_worker](std::stop_token st) {
+        std::size_t prev_reqs = 0;
+        std::size_t prev_acked = 0;
+        while (!st.stop_requested()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            auto& s = sen322::RuntimeState::instance();
+            std::size_t reqs = s.reg_requests.load(std::memory_order_relaxed);
+            std::size_t acked = flush_worker ? flush_worker->stats().events_acked : 0;
+            if (reqs != prev_reqs || acked != prev_acked) {
+                std::size_t delta_rps = (reqs - prev_reqs) * 2;
+                std::cout << "[sen322_server] mode=" << s.reg_mode
+                          << " | handled=" << reqs << " (+" << delta_rps << "/s)"
+                          << " | pg_flushed=" << acked << std::endl;
+                prev_reqs = reqs;
+                prev_acked = acked;
+            }
+        }
+    });
+
+    std::cout << "[server] Loading Drogon config: " << config_path << std::endl;
     drogon::app().loadConfigFile(config_path);
     drogon::app().run();
 
+    live_stats.request_stop();
     if (flush_worker) {
         flush_worker->stop();
     }
