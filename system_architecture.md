@@ -15,7 +15,7 @@ flowchart TD
         Timetable["Timetable Job (Background CPU Thread)"]
     end
 
-    Redis["Redis (AOF everysec: seats:{course}, enrolled:{course}, reg:stream, qr:{session})"]
+    Redis["Redis (AOF everysec: seats:{course}, enrolled:{course}, reg:stream, attendance:qr / challenge tokens)"]
     PG["PostgreSQL (Source of Truth, Pool 20-50)"]
     S3["S3 / MinIO Local (Pre-Signed Direct Uploads)"]
 
@@ -54,7 +54,7 @@ flowchart TD
 ## Other Modules
 
 - **Grades:** Direct Postgres reads and writes, backed by a cached course list.
-- **QR Attendance:** Token validation hits `qr:{session}` (`20s` TTL) in Redis. Double scans are blocked at the DB layer by the `attendance` composite primary key `(session_id, student_id)`.
+- **QR Attendance:** A cryptographically random QR token is stored in Redis for 20 seconds. On page load, a valid QR exchanges for a one-time check-in challenge with a default 5-minute TTL, giving students time to enter their details. The submitted student ID and full name are checked against a trusted, pre-provisioned student user record, and attendance is stored in the existing `attendance` table. Double scans are blocked by its composite primary key `(session_id, student_id)`. Lecturer session management is restricted to lecturers assigned to the course. Redis 6.2 or newer is required for atomic one-time challenge consumption.
 - **Files:** Server issues pre-signed S3 (MinIO local) URLs; file bytes never pass through Drogon.
 - **Timetable Generation:** Runs on a dedicated background thread so CPU-heavy scheduling never blocks API threads.
 

@@ -3,11 +3,13 @@
 
 CREATE TABLE users (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_number   VARCHAR(32),
     role          VARCHAR(16) NOT NULL CHECK (role IN ('student', 'lecturer', 'admin')),
     name          VARCHAR(120) NOT NULL,
     email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_users_id_number UNIQUE (id_number)
 );
 
 CREATE TABLE courses (

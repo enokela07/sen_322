@@ -12,8 +12,10 @@ Every backend implementation (C++ Drogon core and teammate prototypes) must impl
 ## 1. Auth
 | Method | Path | Auth | Request Body | Response |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Public | `{"name", "email", "password", "role"}` | `201` `{"id", "name", "email", "role"}` |
+| `POST` | `/api/v1/auth/register` | Disabled | — | `403` `{"error": "account_provisioning_required"}` |
 | `POST` | `/api/v1/auth/login` | Public | `{"email", "password"}` | `200` `{"token", "user": {"id", "name", "role"}}` |
+
+Student and staff accounts must be provisioned from a trusted source. Student ID numbers are unique and stored as text to preserve leading zeroes; public self-registration is disabled so users cannot claim another student's ID.
 
 ## 2. Courses & Registration (Primary Benchmark Path)
 | Method | Path | Auth | Request Body | Response |
@@ -32,10 +34,13 @@ Every backend implementation (C++ Drogon core and teammate prototypes) must impl
 ## 4. Dynamic QR Attendance
 | Method | Path | Auth | Request Body | Response |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/attendance/sessions` | Lecturer | `{"course_id"}` | `201` `{"session_id", "course_id", "opened_at"}` |
-| `GET` | `/api/v1/attendance/sessions/{session_id}/qr` | Lecturer | — | `200` `{"token", "expires_in": 20}` (sets `qr:{session}` in Redis, 20s TTL) |
-| `POST` | `/api/v1/attendance/scan` | Student | `{"session_id", "token"}` | `201` `{"status": "recorded", "scanned_at"}`<br>`401` `{"error": "invalid_or_expired_qr"}`<br>`409` `{"error": "already_scanned"}` |
-| `POST` | `/api/v1/attendance/sessions/{session_id}/close` | Lecturer | — | `200` `{"session_id", "closed_at"}` |
+| `POST` | `/api/v1/attendance/sessions` | Lecturer assigned to course | `{"course_id"}` | `201` `{"session_id", "course_id", "opened_at"}` |
+| `GET` | `/api/v1/attendance/sessions/{session_id}/qr` | Lecturer assigned to course | — | `200` `{"token", "expires_in": 20}` (random QR token stored in Redis for 20s) |
+| `POST` | `/api/v1/attendance/challenges` | Public with current QR | `{"session_id", "qr_token"}` | `201` `{"challenge_token", "expires_in": 300}` (one-time form challenge) |
+| `POST` | `/api/v1/attendance/scan` | Public with check-in challenge | `{"challenge_token", "id_number", "full_name"}` | `201` `{"status": "recorded", "scanned_at"}`<br>`401` invalid/expired QR, challenge, or student identity<br>`409` session closed or already scanned |
+| `POST` | `/api/v1/attendance/sessions/{session_id}/close` | Lecturer assigned to course | — | `200` `{"session_id", "closed_at"}` |
+
+The QR token lifetime is 15–20 seconds (default 20). Once the QR is validated on page load, Redis issues a separate, single-use challenge valid for up to 5 minutes (default 300 seconds) so students can complete the form without rescanning. Attendance is stored in the existing `attendance` table and references a student `users` row; the entered name must match that row.
 
 ## 5. Grades
 | Method | Path | Auth | Request Body | Response |
