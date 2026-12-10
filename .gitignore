@@ -1,0 +1,5 @@
+core-cpp/build/
+k6/data/
+__pycache__/
+*.pyc
+.DS_Store
