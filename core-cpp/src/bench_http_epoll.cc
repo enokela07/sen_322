@@ -33,6 +33,7 @@ struct Config {
     int conns = 200;
     std::size_t iters = 50000;
     bool hot = false;
+    bool json_stream = false;
     std::string label = "HTTP Epoll Benchmark";
     std::string tokens_path = "/home/isaac/sen_322_project/k6/data/tokens.txt";
     std::string courses_path = "/home/isaac/sen_322_project/k6/data/courses.json";
@@ -196,6 +197,7 @@ int main(int argc, char** argv) {
         else if (a == "--iters") cfg.iters = static_cast<std::size_t>(std::stoull(next()));
         else if (a == "--scenario") cfg.hot = (next() == "hot");
         else if (a == "--label") cfg.label = next();
+        else if (a == "--json-stream") cfg.json_stream = true;
     }
 
     auto tokens = load_tokens(cfg.tokens_path);
@@ -210,36 +212,51 @@ int main(int argc, char** argv) {
     std::atomic<std::size_t> done_iters{0};
     std::atomic<std::size_t> c_201{0}, c_202{0}, c_409{0}, c_err{0};
 
-    std::cout << "\n┌──────────────────────────────────────────────────────────────┐\n"
-              << "│ " << std::left << std::setw(60) << cfg.label << " │\n"
-              << "└──────────────────────────────────────────────────────────────┘\n"
-              << "  Target: http://" << cfg.host << ":" << cfg.port
-              << "  |  Conns: " << cfg.conns
-              << "  |  Threads: " << cfg.threads
-              << "  |  Requests: " << cfg.iters
-              << " (" << (cfg.hot ? "hot 1-course" : "spread 50-courses") << ")\n";
+    if (!cfg.json_stream) {
+        std::cout << "\n┌──────────────────────────────────────────────────────────────┐\n"
+                  << "│ " << std::left << std::setw(60) << cfg.label << " │\n"
+                  << "└──────────────────────────────────────────────────────────────┘\n"
+                  << "  Target: http://" << cfg.host << ":" << cfg.port
+                  << "  |  Conns: " << cfg.conns
+                  << "  |  Threads: " << cfg.threads
+                  << "  |  Requests: " << cfg.iters
+                  << " (" << (cfg.hot ? "hot 1-course" : "spread 50-courses") << ")\n";
+    }
 
     auto t_start = std::chrono::steady_clock::now();
 
-    // Live progress reporter thread (updates every 250ms for demo visuals)
+    // Live progress reporter thread (100ms in json_stream mode, 250ms in CLI mode)
     std::atomic<bool> stop_reporter{false};
     std::thread reporter([&]() {
         std::size_t prev = 0;
         auto prev_t = t_start;
+        const auto sleep_dur = cfg.json_stream
+            ? std::chrono::milliseconds(100)
+            : std::chrono::milliseconds(250);
         while (!stop_reporter.load(std::memory_order_relaxed)) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            std::this_thread::sleep_for(sleep_dur);
             auto now = std::chrono::steady_clock::now();
             std::size_t cur = done_iters.load(std::memory_order_relaxed);
             double dt = std::chrono::duration<double>(now - prev_t).count();
+            double total_dt = std::chrono::duration<double>(now - t_start).count();
             double inst_rps = dt > 0 ? static_cast<double>(cur - prev) / dt : 0.0;
-            double pct = (100.0 * static_cast<double>(cur)) / static_cast<double>(cfg.iters);
-            int bars = static_cast<int>(pct / 4.0);
-            std::string bar(bars, '#');
-            bar.resize(25, '.');
-            std::fprintf(stderr, "\r  [%s] %5.1f%%  %6zu/%zu  |  %8.0f req/s  |  err=%zu   ",
-                         bar.c_str(), pct, cur, cfg.iters, inst_rps,
-                         c_err.load(std::memory_order_relaxed));
-            std::fflush(stderr);
+            double avg_rps = total_dt > 0 ? static_cast<double>(cur) / total_dt : 0.0;
+            if (cfg.json_stream) {
+                std::printf(
+                    "{\"type\":\"tick\",\"done\":%zu,\"total\":%zu,\"rps\":%.1f,\"avg_rps\":%.1f,\"err\":%zu,\"elapsed\":%.2f}\n",
+                    cur, cfg.iters, inst_rps, avg_rps, c_err.load(std::memory_order_relaxed), total_dt
+                );
+                std::fflush(stdout);
+            } else {
+                double pct = (100.0 * static_cast<double>(cur)) / static_cast<double>(cfg.iters);
+                int bars = static_cast<int>(pct / 4.0);
+                std::string bar(bars, '#');
+                bar.resize(25, '.');
+                std::fprintf(stderr, "\r  [%s] %5.1f%%  %6zu/%zu  |  %8.0f req/s  |  err=%zu   ",
+                             bar.c_str(), pct, cur, cfg.iters, inst_rps,
+                             c_err.load(std::memory_order_relaxed));
+                std::fflush(stderr);
+            }
             prev = cur;
             prev_t = now;
             if (cur >= cfg.iters) break;
@@ -413,7 +430,9 @@ int main(int argc, char** argv) {
     auto t_end = std::chrono::steady_clock::now();
     stop_reporter.store(true, std::memory_order_relaxed);
     if (reporter.joinable()) reporter.join();
-    std::fprintf(stderr, "\r%*s\r", 78, "");
+    if (!cfg.json_stream) {
+        std::fprintf(stderr, "\r%*s\r", 78, "");
+    }
 
     std::sort(latencies_us.begin(), latencies_us.end());
     auto pct = [&](double p) {
@@ -424,13 +443,25 @@ int main(int argc, char** argv) {
     double rps = static_cast<double>(cfg.iters) / elapsed;
     double err_pct = (100.0 * static_cast<double>(c_err.load())) / static_cast<double>(cfg.iters);
 
-    std::cout << std::fixed << std::setprecision(2)
-              << "  Completed: " << cfg.iters << " requests in " << elapsed << "s  ->  " << rps << " req/s\n"
-              << "  Latency:   p50=" << pct(0.50) << "ms  p95=" << pct(0.95)
-              << "ms  p99=" << pct(0.99) << "ms  max=" << pct(1.0) << "ms\n"
-              << "  Statuses:  202(pending)=" << c_202.load()
-              << "  201(enrolled)=" << c_201.load()
-              << "  409(full/dup)=" << c_409.load()
-              << "  errors=" << c_err.load() << " (" << err_pct << "%)\n";
+    if (cfg.json_stream) {
+        std::printf(
+            "{\"type\":\"done\",\"total\":%zu,\"elapsed\":%.2f,\"rps\":%.1f,"
+            "\"p50\":%.2f,\"p95\":%.2f,\"p99\":%.2f,\"max\":%.2f,"
+            "\"c201\":%zu,\"c202\":%zu,\"c409\":%zu,\"errors\":%zu,\"err_pct\":%.2f}\n",
+            cfg.iters, elapsed, rps,
+            pct(0.50), pct(0.95), pct(0.99), pct(1.0),
+            c_201.load(), c_202.load(), c_409.load(), c_err.load(), err_pct
+        );
+        std::fflush(stdout);
+    } else {
+        std::cout << std::fixed << std::setprecision(2)
+                  << "  Completed: " << cfg.iters << " requests in " << elapsed << "s  ->  " << rps << " req/s\n"
+                  << "  Latency:   p50=" << pct(0.50) << "ms  p95=" << pct(0.95)
+                  << "ms  p99=" << pct(0.99) << "ms  max=" << pct(1.0) << "ms\n"
+                  << "  Statuses:  202(pending)=" << c_202.load()
+                  << "  201(enrolled)=" << c_201.load()
+                  << "  409(full/dup)=" << c_409.load()
+                  << "  errors=" << c_err.load() << " (" << err_pct << "%)\n";
+    }
     return 0;
 }

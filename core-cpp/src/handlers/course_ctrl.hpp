@@ -171,6 +171,7 @@ inline void register_course_routes(drogon::HttpAppFramework& app) {
             }
 
             const std::string student_id = claims->sub;
+            state.reg_requests.fetch_add(1, std::memory_order_relaxed);
 
             if (state.reg_mode == "write-behind") {
                 auto redis = drogon::app().getFastRedisClient();

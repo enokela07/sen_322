@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SEN 322 — Live Load Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #000000;
+      --muted: #555555;
+      --line: #d9d9d9;
+      --serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--serif);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 48px 32px 64px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 32px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: stretch;
+      padding-bottom: 28px;
+      border-bottom: 1.5px solid var(--fg);
+      margin-bottom: 40px;
+    }
+
+    select, button {
+      font-family: var(--serif);
+      font-size: 14px;
+      height: 44px;
+      padding: 0 14px;
+      border: 1.5px solid var(--fg);
+      background: var(--bg);
+      color: var(--fg);
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    select { min-width: 170px; }
+    #stack { flex: 1; min-width: 260px; }
+
+    button.run-btn {
+      background: var(--fg);
+      color: var(--bg);
+      font-weight: 700;
+      padding: 0 28px;
+      letter-spacing: 0.02em;
+      transition: opacity 120ms ease;
+    }
+
+    button.run-btn:hover:not(:disabled) { opacity: 0.84; }
+    button.run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .stage {
+      margin-bottom: 36px;
+    }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 18px;
+      gap: 16px;
+    }
+
+    .status-line {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .big-rps {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .big-rps span {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .track-wrap {
+      position: relative;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      margin: 10px 0 8px;
+    }
+
+    .track-line {
+      width: 100%;
+      height: 2px;
+      background: var(--line);
+      position: relative;
+    }
+
+    .track-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--fg);
+      transition: width 90ms linear;
+    }
+
+    .ball {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 22px;
+      height: 22px;
+      background: var(--fg);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 90ms linear;
+    }
+
+    .track-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--fg);
+      border-bottom: 1px solid var(--fg);
+      margin-bottom: 42px;
+    }
+
+    .metric {
+      padding: 20px 16px;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:last-child { border-right: none; }
+
+    .metric-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .metric-val {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .metric-sub {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .history-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--fg);
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+
+    .empty-row td {
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      padding: 24px;
+    }
+
+    @media (max-width: 720px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .metric:nth-child(2) { border-right: none; }
+      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="kicker">SEN 322 · Live Load Demonstration</div>
+    <h1>Course Registration Under Peak Load</h1>
+
+    <div class="controls">
+      <select id="stack" aria-label="Backend stack">
+        <option value="cpp_wb_direct">C++ Drogon — Write-Behind (Direct :8081)</option>
+        <option value="cpp_wb">C++ Drogon — Write-Behind (Nginx :8080)</option>
+        <option value="cpp_direct">C++ Drogon — Direct Postgres</option>
+        <option value="fastapi_wb">FastAPI (4 workers) — Write-Behind</option>
+        <option value="php">PHP 8.3 + Apache — Direct Postgres</option>
+      </select>
+
+      <select id="scenario" aria-label="Workload scenario">
+        <option value="spread">50 Courses (Spread)</option>
+        <option value="hot">1 Hot Course (SEN 322 · 500 seats)</option>
+      </select>
+
+      <select id="iters" aria-label="Request count">
+        <option value="50000" selected>50,000 requests</option>
+        <option value="15000">15,000 requests</option>
+      </select>
+
+      <button id="runBtn" class="run-btn" type="button">Run Live Burst</button>
+    </div>
+
+    <div class="stage">
+      <div class="stage-top">
+        <div id="status" class="status-line">Ready. Pick a stack and run a live burst.</div>
+        <div class="big-rps"><span id="rpsVal" style="font-family:var(--serif);font-size:46px;font-weight:700;color:#000;margin:0;">—</span><span>req/s</span></div>
+      </div>
+
+      <div class="track-wrap">
+        <div class="track-line">
+          <div id="trackFill" class="track-fill"></div>
+          <div id="ball" class="ball"></div>
+        </div>
+      </div>
+
+      <div class="track-meta">
+        <span id="progressText">0 / 50,000</span>
+        <span id="pctText">0.0%</span>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Elapsed</div>
+        <div id="mElapsed" class="metric-val">—</div>
+        <div id="mLag" class="metric-sub">PG flush lag: —</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">p95 Latency</div>
+        <div id="mP95" class="metric-val">—</div>
+        <div id="mP50P99" class="metric-sub">p50: — · p99: —</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Errors</div>
+        <div id="mErr" class="metric-val">—</div>
+        <div id="mStatuses" class="metric-sub">201/202: — · 409: —</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Postgres Verify</div>
+        <div id="mOversells" class="metric-val">—</div>
+        <div id="mEnrolled" class="metric-sub">enrolled: —</div>
+      </div>
+    </div>
+
+    <div class="history-title">Completed Runs (This Session)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Stack</th>
+          <th>Workload</th>
+          <th class="num">Throughput</th>
+          <th class="num">Time</th>
+          <th class="num">p95</th>
+          <th class="num">Errors</th>
+          <th class="num">Oversells</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr class="empty-row"><td colspan="7">No runs yet — hit Run Live Burst above.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const runBtn = document.getElementById('runBtn');
+    const stackEl = document.getElementById('stack');
+    const scenarioEl = document.getElementById('scenario');
+    const itersEl = document.getElementById('iters');
+    const statusEl = document.getElementById('status');
+    const rpsEl = document.getElementById('rpsVal');
+    const ballEl = document.getElementById('ball');
+    const fillEl = document.getElementById('trackFill');
+    const progEl = document.getElementById('progressText');
+    const pctEl = document.getElementById('pctText');
+    const mElapsed = document.getElementById('mElapsed');
+    const mLag = document.getElementById('mLag');
+    const mP95 = document.getElementById('mP95');
+    const mP50P99 = document.getElementById('mP50P99');
+    const mErr = document.getElementById('mErr');
+    const mStatuses = document.getElementById('mStatuses');
+    const mOversells = document.getElementById('mOversells');
+    const mEnrolled = document.getElementById('mEnrolled');
+    const historyBody = document.getElementById('historyBody');
+
+    let es = null;
+    let lastDone = null;
+    let hasRows = false;
+
+    function resetUI(total) {
+      rpsEl.textContent = '0';
+      ballEl.style.left = '0%';
+      fillEl.style.width = '0%';
+      progEl.textContent = `0 / ${Number(total).toLocaleString()}`;
+      pctEl.textContent = '0.0%';
+      mElapsed.textContent = '—';
+      mLag.textContent = 'PG flush lag: —';
+      mP95.textContent = '—';
+      mP50P99.textContent = 'p50: — · p99: —';
+      mErr.textContent = '—';
+      mStatuses.textContent = '201/202: — · 409: —';
+      mOversells.textContent = '—';
+      mEnrolled.textContent = 'enrolled: —';
+    }
+
+    runBtn.addEventListener('click', () => {
+      if (es) { es.close(); es = null; }
+      const stack = stackEl.value;
+      const scenario = scenarioEl.value;
+      const iters = itersEl.value;
+      lastDone = null;
+
+      resetUI(iters);
+      runBtn.disabled = true;
+      statusEl.textContent = 'Connecting...';
+
+      es = new EventSource(`/api/run?stack=${encodeURIComponent(stack)}&scenario=${encodeURIComponent(scenario)}&iters=${encodeURIComponent(iters)}`);
+
+      es.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+
+        if (msg.type === 'phase') {
+          statusEl.textContent = msg.text;
+        } else if (msg.type === 'tick') {
+          const pct = Math.min(100, (msg.done / msg.total) * 100);
+          ballEl.style.left = `${pct.toFixed(2)}%`;
+          fillEl.style.width = `${pct.toFixed(2)}%`;
+          rpsEl.textContent = Math.round(msg.rps).toLocaleString();
+          progEl.textContent = `${msg.done.toLocaleString()} / ${msg.total.toLocaleString()}`;
+          pctEl.textContent = `${pct.toFixed(1)}%`;
+          mElapsed.textContent = `${msg.elapsed.toFixed(1)}s`;
+          mErr.textContent = `${msg.err}`;
+        } else if (msg.type === 'done') {
+          lastDone = msg;
+          ballEl.style.left = '100%';
+          fillEl.style.width = '100%';
+          rpsEl.textContent = Math.round(msg.rps).toLocaleString();
+          progEl.textContent = `${msg.total.toLocaleString()} / ${msg.total.toLocaleString()}`;
+          pctEl.textContent = '100.0%';
+          mElapsed.textContent = `${msg.elapsed.toFixed(2)}s`;
+          mP95.textContent = `${msg.p95.toFixed(1)}ms`;
+          mP50P99.textContent = `p50: ${msg.p50.toFixed(1)}ms · p99: ${msg.p99.toFixed(1)}ms`;
+          mErr.textContent = `${msg.err_pct.toFixed(2)}%`;
+          mStatuses.textContent = `201/202: ${(msg.c201 + msg.c202).toLocaleString()} · 409: ${msg.c409.toLocaleString()}`;
+        } else if (msg.type === 'verify') {
+          mLag.textContent = msg.lag_ms > 0 ? `PG flush lag: ${msg.lag_ms}ms` : 'PG flush lag: sync (0ms)';
+          mOversells.textContent = `${msg.oversells} oversells`;
+          mEnrolled.textContent = `enrolled: ${msg.enrollments.toLocaleString()} · seats: ${msg.seats_taken.toLocaleString()}`;
+          statusEl.textContent = `Done — verified in PostgreSQL (${msg.oversells} oversells).`;
+
+          if (lastDone) {
+            if (!hasRows) { historyBody.innerHTML = ''; hasRows = true; }
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${msg.stack}</td>
+              <td>${msg.scenario === 'hot' ? '1 hot course' : '50 courses'} (${lastDone.total.toLocaleString()})</td>
+              <td class="num"><strong>${Math.round(lastDone.rps).toLocaleString()} req/s</strong></td>
+              <td class="num">${lastDone.elapsed.toFixed(2)}s</td>
+              <td class="num">${lastDone.p95.toFixed(1)}ms</td>
+              <td class="num">${lastDone.err_pct.toFixed(2)}%</td>
+              <td class="num">${msg.oversells}</td>
+            `;
+            historyBody.prepend(tr);
+          }
+
+          es.close();
+          es = null;
+          runBtn.disabled = false;
+        } else if (msg.type === 'error') {
+          statusEl.textContent = `Error: ${msg.message}`;
+          es.close();
+          es = null;
+          runBtn.disabled = false;
+        }
+      };
+
+      es.onerror = () => {
+        if (es) { es.close(); es = null; }
+        runBtn.disabled = false;
+      };
+    });
+  </script>
+</body>
+</html>
