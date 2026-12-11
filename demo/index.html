@@ -46,7 +46,220 @@
       font-size: 32px;
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      height: auto;
+      padding: 0 0 12px 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+
+    .tab-btn.active {
+      color: var(--fg);
+      font-weight: 600;
+      border-bottom-color: var(--fg);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .lvl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .lvl-tabs {
+      display: flex;
+      gap: 0;
+      border: 1.5px solid var(--fg);
+      width: fit-content;
+    }
+
+    .assign-box {
+      border: 1px solid var(--fg);
+      margin-bottom: 24px;
+    }
+
+    .assign-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    .assign-summary::-webkit-details-marker { display: none; }
+
+    .assign-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 18px;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--line);
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .assign-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    .assign-course {
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .assign-course span {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .assign-row select {
+      height: 30px;
+      min-width: 118px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 0 8px;
+      border: 1px solid var(--fg);
+    }
+
+    .tt-error {
+      border: 1.5px solid var(--fg);
+      background: #000000;
+      color: #ffffff;
+      padding: 16px 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .assign-grid { grid-template-columns: 1fr; }
+    }
+
+    .lvl-btn {
+      border: none;
+      border-right: 1px solid var(--fg);
+      background: var(--bg);
+      color: var(--fg);
+      height: 38px;
+      padding: 0 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .lvl-btn:last-child { border-right: none; }
+
+    .lvl-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    .tt-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .tt-day {
+      border-top: 2px solid var(--fg);
+      padding-top: 12px;
+    }
+
+    .tt-day-title {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .tt-card {
+      border: 1px solid var(--fg);
+      padding: 10px 11px;
+      margin-bottom: 10px;
+      background: var(--bg);
+    }
+
+    .tt-card.highlight {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .tt-card.highlight .tt-time,
+    .tt-card.highlight .tt-meta,
+    .tt-card.highlight .tt-name {
+      color: #e5e5e5;
+    }
+
+    .tt-time {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .tt-code {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .tt-name {
+      font-size: 11.5px;
+      color: #333333;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .tt-meta {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .tt-grid { grid-template-columns: 1fr; }
     }
 
     .controls {
@@ -252,9 +465,15 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="kicker">SEN 322 · Live Load Demonstration</div>
-    <h1>Course Registration Under Peak Load</h1>
+    <div class="kicker">SEN 322 · Live System Demonstration</div>
+    <h1>School Management, Done Properly</h1>
 
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="load" type="button">01 / Peak Load</button>
+      <button class="tab-btn" data-tab="timetable" type="button">02 / Timetable Generator</button>
+    </div>
+
+    <div id="panel-load" class="panel active">
     <div class="controls">
       <select id="stack" aria-label="Backend stack">
         <option value="cpp_wb_direct">C++ Drogon — Write-Behind (Direct :8081)</option>
@@ -336,6 +555,83 @@
         <tr class="empty-row"><td colspan="7">No runs yet — hit Run Live Burst above.</td></tr>
       </tbody>
     </table>
+    </div>
+
+    <div id="panel-timetable" class="panel">
+      <div class="controls">
+        <select id="ttSemester" aria-label="Semester" style="flex:1;min-width:210px;">
+          <option value="1">1st Semester (100L–400L)</option>
+          <option value="2">2nd Semester (100L–400L)</option>
+        </select>
+
+        <select id="ttRooms" aria-label="Number of rooms" style="min-width:130px;">
+          <option value="11" selected>11 rooms</option>
+          <option value="9">9 rooms</option>
+          <option value="7">7 rooms</option>
+          <option value="5">5 rooms</option>
+          <option value="4">4 rooms</option>
+          <option value="3">3 rooms (tight)</option>
+        </select>
+
+        <select id="ttLecturers" aria-label="Number of lecturers" style="min-width:145px;">
+          <option value="14" selected>14 lecturers</option>
+          <option value="10">10 lecturers</option>
+          <option value="8">8 lecturers</option>
+          <option value="6">6 lecturers</option>
+        </select>
+
+        <button id="ttGenBtn" class="run-btn" type="button">Generate Timetable</button>
+      </div>
+
+      <details id="assignDetails" class="assign-box" open>
+        <summary class="assign-summary">
+          <span>Course → Lecturer Assignments (edit live to test multi-course lecturers)</span>
+          <span id="assignToggleHint">▾ hide</span>
+        </summary>
+        <div id="assignGrid" class="assign-grid"></div>
+      </details>
+
+      <div id="ttError" class="tt-error" style="display:none;"></div>
+
+      <div class="metrics" style="margin-bottom: 24px;">
+        <div class="metric">
+          <div class="metric-label">Solve Time</div>
+          <div id="ttTime" class="metric-val">—</div>
+          <div id="ttBacktracks" class="metric-sub">backtracks: —</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Courses Scheduled</div>
+          <div id="ttCount" class="metric-val">—</div>
+          <div id="ttRoomInfo" class="metric-sub">09:00–17:00 · Mon–Fri</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Room / Lecturer</div>
+          <div id="ttRoomLec" class="metric-val">—</div>
+          <div id="ttCapLab" class="metric-sub">capacity &amp; lab checks: —</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Same-Level Clashes</div>
+          <div id="ttLevelClash" class="metric-val">—</div>
+          <div class="metric-sub">verified post-solve</div>
+        </div>
+      </div>
+
+      <div class="lvl-bar">
+        <div class="lvl-tabs" role="tablist" aria-label="Filter by level">
+          <button class="lvl-btn active" data-level="all" type="button">All</button>
+          <button class="lvl-btn" data-level="100" type="button">100L</button>
+          <button class="lvl-btn" data-level="200" type="button">200L</button>
+          <button class="lvl-btn" data-level="300" type="button">300L</button>
+          <button class="lvl-btn" data-level="400" type="button">400L</button>
+        </div>
+
+        <select id="ttHighlightLec" aria-label="Highlight lecturer" style="height:38px;min-width:190px;font-family:var(--mono);font-size:12px;">
+          <option value="">Highlight: SEN 322</option>
+        </select>
+      </div>
+
+      <div id="ttGrid" class="tt-grid"></div>
+    </div>
   </div>
 
   <script>
@@ -455,6 +751,196 @@
         runBtn.disabled = false;
       };
     });
+
+    // ==================== TABS & TIMETABLE ====================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+        if (btn.dataset.tab === 'timetable' && ttCourses.length === 0) {
+          loadTimetableDefaults();
+        }
+      });
+    });
+
+    const ttSemester = document.getElementById('ttSemester');
+    const ttRooms = document.getElementById('ttRooms');
+    const ttLecturers = document.getElementById('ttLecturers');
+    const ttGenBtn = document.getElementById('ttGenBtn');
+    const ttGrid = document.getElementById('ttGrid');
+    const assignGrid = document.getElementById('assignGrid');
+    const assignDetails = document.getElementById('assignDetails');
+    const assignToggleHint = document.getElementById('assignToggleHint');
+    const ttHighlightLec = document.getElementById('ttHighlightLec');
+    const ttError = document.getElementById('ttError');
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+    let ttCourses = [];
+    let ttAssignments = {};
+    let lastTimetable = null;
+    let activeLevel = 'all';
+
+    assignDetails.addEventListener('toggle', () => {
+      assignToggleHint.textContent = assignDetails.open ? '▾ hide' : '▸ show';
+    });
+
+    document.querySelectorAll('.lvl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lvl-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeLevel = btn.dataset.level;
+        renderTimetable();
+      });
+    });
+
+    function rebuildHighlightOptions() {
+      const maxL = parseInt(ttLecturers.value, 10);
+      const prev = ttHighlightLec.value;
+      ttHighlightLec.innerHTML = '<option value="">Highlight: SEN 322</option>';
+      for (let i = 1; i <= maxL; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `Highlight: Lecturer ${i}`;
+        ttHighlightLec.appendChild(opt);
+      }
+      if (prev && parseInt(prev, 10) <= maxL) ttHighlightLec.value = prev;
+    }
+
+    function renderAssignGrid() {
+      const maxL = parseInt(ttLecturers.value, 10);
+      assignGrid.innerHTML = '';
+      for (const c of ttCourses) {
+        if (!ttAssignments[c.code] || ttAssignments[c.code] > maxL) {
+          ttAssignments[c.code] = ((c.lecturer_id - 1) % maxL) + 1;
+        }
+        const row = document.createElement('div');
+        row.className = 'assign-row';
+        const label = document.createElement('div');
+        label.className = 'assign-course';
+        label.innerHTML = `<strong>${c.code}</strong><span>${c.level}L · ${c.units}h</span>`;
+
+        const sel = document.createElement('select');
+        for (let i = 1; i <= maxL; i++) {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = `Lecturer ${i}`;
+          if (i === ttAssignments[c.code]) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', () => {
+          ttAssignments[c.code] = parseInt(sel.value, 10);
+        });
+
+        row.appendChild(label);
+        row.appendChild(sel);
+        assignGrid.appendChild(row);
+      }
+      rebuildHighlightOptions();
+    }
+
+    async function loadTimetableDefaults() {
+      const r = await fetch(`/api/timetable/defaults?semester=${encodeURIComponent(ttSemester.value)}`);
+      const data = await r.json();
+      ttCourses = data.courses;
+      ttAssignments = {};
+      const maxL = parseInt(ttLecturers.value, 10);
+      for (const c of ttCourses) {
+        ttAssignments[c.code] = ((c.lecturer_id - 1) % maxL) + 1;
+      }
+      renderAssignGrid();
+    }
+
+    function fmtHour(h) {
+      return `${String(h).padStart(2, '0')}:00`;
+    }
+
+    function renderTimetable() {
+      if (!lastTimetable || !lastTimetable.ok) {
+        ttGrid.innerHTML = '';
+        return;
+      }
+      const hiLec = ttHighlightLec.value;
+      const slots = lastTimetable.slots.filter(
+        (s) => activeLevel === 'all' || String(s.level) === activeLevel
+      );
+
+      ttGrid.innerHTML = '';
+      for (let d = 1; d <= 5; d++) {
+        const col = document.createElement('div');
+        col.className = 'tt-day';
+        const daySlots = slots
+          .filter((s) => s.day === d)
+          .sort((a, b) => a.start_hour - b.start_hour || a.level - b.level);
+
+        col.innerHTML = `<div class="tt-day-title">${DAY_NAMES[d - 1]}</div>`;
+        if (daySlots.length === 0) {
+          col.innerHTML += `<div class="tt-meta" style="padding:8px 0;font-style:italic;">No classes</div>`;
+        } else {
+          for (const s of daySlots) {
+            const isHi = hiLec ? String(s.lecturer_id) === hiLec : s.code === 'SEN 322';
+            const card = document.createElement('div');
+            card.className = 'tt-card' + (isHi ? ' highlight' : '');
+            card.innerHTML = `
+              <div class="tt-time">${fmtHour(s.start_hour)}–${fmtHour(s.end_hour)} · ${s.level}L</div>
+              <div class="tt-code">${s.code}</div>
+              <div class="tt-name">${s.title}</div>
+              <div class="tt-meta">${s.room} · ${s.lecturer}</div>
+            `;
+            col.appendChild(card);
+          }
+        }
+        ttGrid.appendChild(col);
+      }
+    }
+
+    async function generateTimetable() {
+      ttGenBtn.disabled = true;
+      ttError.style.display = 'none';
+      try {
+        const assignPairs = Object.entries(ttAssignments)
+          .map(([code, lec]) => `${code}=${lec}`)
+          .join(',');
+        const url = `/api/timetable/generate?semester=${encodeURIComponent(ttSemester.value)}`
+          + `&rooms=${encodeURIComponent(ttRooms.value)}`
+          + `&assign=${encodeURIComponent(assignPairs)}`;
+        const r = await fetch(url);
+        const data = await r.json();
+        lastTimetable = data;
+
+        document.getElementById('ttTime').textContent =
+          data.elapsed_us < 1000 ? `${data.elapsed_us.toFixed(0)} µs` : `${data.elapsed_ms.toFixed(2)} ms`;
+        document.getElementById('ttBacktracks').textContent = `backtracks: ${data.backtracks}`;
+        document.getElementById('ttRoomInfo').textContent = `${data.num_rooms} rooms · 09:00–17:00 Mon–Fri`;
+
+        if (!data.ok) {
+          document.getElementById('ttCount').textContent = '0';
+          document.getElementById('ttRoomLec').textContent = 'Unsolvable';
+          document.getElementById('ttCapLab').textContent = 'increase rooms or spread lecturer load';
+          document.getElementById('ttLevelClash').textContent = '—';
+          ttError.textContent = 'No clash-free timetable exists for these constraints (e.g. too few rooms or one lecturer exceeds 40 hrs/week). Increase rooms or reassign a course.';
+          ttError.style.display = 'block';
+          ttGrid.innerHTML = '';
+          return;
+        }
+
+        document.getElementById('ttCount').textContent = `${data.course_count}`;
+        const v = data.verify;
+        document.getElementById('ttRoomLec').textContent = `${v.room_clashes} / ${v.lecturer_clashes} clashes`;
+        document.getElementById('ttCapLab').textContent =
+          `cap: ${v.capacity_violations} · lab: ${v.lab_violations}`;
+        document.getElementById('ttLevelClash').textContent = `${v.level_clashes} clashes`;
+        renderTimetable();
+      } finally {
+        ttGenBtn.disabled = false;
+      }
+    }
+
+    ttGenBtn.addEventListener('click', generateTimetable);
+    ttSemester.addEventListener('change', loadTimetableDefaults);
+    ttLecturers.addEventListener('change', renderAssignGrid);
+    ttHighlightLec.addEventListener('change', renderTimetable);
   </script>
 </body>
 </html>

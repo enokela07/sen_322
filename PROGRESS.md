@@ -24,7 +24,7 @@
     - [x] Startup hydration (`seats:{course}`, `enrolled:{course}` from Postgres — `core-cpp/src/state/startup.cc`)
     - [x] `write-behind` Lua script + `reg:stream` batch worker (batch 200, `ON CONFLICT DO NOTHING`, `XACK` — `core-cpp/src/workers/flush_worker.cc`)
     - [x] `direct` Postgres transaction baseline (`course_ctrl.hpp`)
-- [ ] Timetable background job (conflict-free solver off API threads)
+- [x] Timetable background solver & live demo UI (`core-cpp/src/solver/scheduler.hpp`, `timetable_cli.cc`, `demo/index.html`)
 - [x] Dynamic QR attendance in Drogon (`attendance:qr:{session}` 20s TTL, one-time challenge 300s, existing attendance PK)
 - [x] Lecturer and student QR attendance pages (`web/`, React + TypeScript)
 - [x] Isolated Docker Compose demo stack and demo-only roster (`ATTENDANCE_DEMO.md`)

@@ -79,3 +79,6 @@ target_link_libraries(bench_async_redis PRIVATE sen322_state)
 
 add_executable(bench_http_epoll src/bench_http_epoll.cc)
 target_link_libraries(bench_http_epoll PRIVATE pthread)
+
+add_executable(timetable_cli src/timetable_cli.cc)
+target_include_directories(timetable_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

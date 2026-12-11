@@ -13,6 +13,7 @@ import urllib.request
 ROOT = "/home/isaac/sen_322_project"
 BENCH_BIN = f"{ROOT}/core-cpp/build/bench_http_epoll"
 CPP_BIN = f"{ROOT}/core-cpp/build/sen322_server"
+TIMETABLE_BIN = f"{ROOT}/core-cpp/build/timetable_cli"
 FASTAPI_DIR = f"{ROOT}/prototypes/python/school_api"
 UVICORN = f"{FASTAPI_DIR}/.venv/bin/uvicorn"
 INDEX_HTML = f"{ROOT}/demo/index.html"
@@ -95,6 +96,52 @@ class DemoHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+            return
+
+        if parsed.path == "/api/timetable/defaults":
+            qs = urllib.parse.parse_qs(parsed.query)
+            sem = qs.get("semester", ["1"])[0]
+            if sem not in ("1", "2"):
+                self.send_error(400, "Invalid semester")
+                return
+            out = subprocess.check_output([TIMETABLE_BIN, "--defaults", "--semester", sem], text=True)
+            payload = out.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if parsed.path == "/api/timetable/generate":
+            qs = urllib.parse.parse_qs(parsed.query)
+            sem = qs.get("semester", ["1"])[0]
+            rooms = qs.get("rooms", ["11"])[0]
+            assign = qs.get("assign", [""])[0]
+            if sem not in ("1", "2"):
+                self.send_error(400, "Invalid semester")
+                return
+            try:
+                cmd = [TIMETABLE_BIN, "--semester", sem, "--rooms", str(int(rooms))]
+                if assign:
+                    cmd += ["--assign", assign]
+                out = subprocess.check_output(cmd, text=True)
+                d = json.loads(out)
+                v = d["verify"]
+                print(
+                    f"[timetable_cli] sem={d['semester']} | rooms={d['num_rooms']} | ok={d['ok']} | "
+                    f"{d['course_count']} courses | {d['elapsed_us']:.1f} us | "
+                    f"clashes: room={v['room_clashes']} lecturer={v['lecturer_clashes']} level={v['level_clashes']}",
+                    flush=True,
+                )
+                payload = out.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except Exception as e:
+                self.send_error(500, str(e))
             return
 
         if parsed.path == "/api/run":
